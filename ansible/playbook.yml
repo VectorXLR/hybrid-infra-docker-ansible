@@ -11,13 +11,14 @@
         upgrade: dist
         cache_valid_time: 3600
 
-    - name: Установка базовых утилит (ufw, fail2ban, curl)
+    - name: Установка базовых утилит (ufw, fail2ban, curl, gnupg)
       ansible.builtin.apt:
         name:
           - ufw
           - fail2ban
           - curl
           - ca-certificates
+          - gnupg
         state: present
 
     - name: 2. Создание пользователя opsadmin с правами sudo без пароля
@@ -67,7 +68,6 @@
         - { port: '10011', proto: 'tcp' }  # TeamSpeak ServerQuery
         - { port: '10080', proto: 'tcp' }  # TeamSpeak WebQuery
 
-
     - name: Включение UFW с запретом всего остального входящего трафика
       community.general.ufw:
         state: enabled
@@ -81,44 +81,35 @@
         enabled: true
 
     - name: 6. Установка Docker и Docker Compose
-  block:
-    - name: Установка необходимых пакетов
-      ansible.builtin.apt:
-        name:
-          - ca-certificates
-          - curl
-          - gnupg
-        state: present
-        update_cache: yes
+      block:
+        - name: Создание директории для ключей
+          ansible.builtin.file:
+            path: /etc/apt/keyrings
+            state: directory
+            mode: '0755'
 
-    - name: Создание директории для ключей
-      ansible.builtin.file:
-        path: /etc/apt/keyrings
-        state: directory
-        mode: '0755'
+        - name: Скачивание GPG-ключа Docker
+          ansible.builtin.get_url:
+            url: https://download.docker.com/linux/ubuntu/gpg
+            dest: /etc/apt/keyrings/docker.asc
+            mode: '0644'
 
-    - name: Скачивание GPG-ключа Docker
-      ansible.builtin.get_url:
-        url: https://docker.com
-        dest: /etc/apt/keyrings/docker.asc
-        mode: '0644'
+        - name: Добавление репозитория Docker
+          ansible.builtin.apt_repository:
+            repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable"
+            state: present
+            filename: docker
 
-    - name: Добавление репозитория Docker
-      ansible.builtin.apt_repository:
-        repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://docker.com {{ ansible_distribution_release }} stable"
-        state: present
-        filename: docker
-
-    - name: Установка Docker Engine и Docker Compose
-      ansible.builtin.apt:
-        name:
-          - docker-ce
-          - docker-ce-cli
-          - containerd.io
-          - docker-buildx-plugin
-          - docker-compose-plugin
-        state: present
-        update_cache: yes
+        - name: Установка Docker Engine и Docker Compose
+          ansible.builtin.apt:
+            name:
+              - docker-ce
+              - docker-ce-cli
+              - containerd.io
+              - docker-buildx-plugin
+              - docker-compose-plugin
+            state: present
+            update_cache: true
 
     - name: Добавление opsadmin в группу docker
       ansible.builtin.user:
