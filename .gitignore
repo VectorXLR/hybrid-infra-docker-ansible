@@ -1,0 +1,35 @@
+# Environment variables & secrets
+.env
+*.env
+!.env.example
+secrets/
+*password*
+*secret*
+
+# SSH & SSL keys / certificates
+*.pem
+*.key
+*.crt
+*.pub
+id_rsa*
+id_ed25519*
+
+# Ansible
+*.retry
+vault_pass*
+.ansible/
+
+# Docker & Databases (local volumes / dumps)
+*.sql
+*.sql.gz
+*.dump
+data/
+mysql_data/
+mariadb_data/
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
