@@ -1,0 +1,45 @@
+name: Provision VDS
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  ansible:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Скачать код из репозитория
+        uses: actions/checkout@v4
+
+      - name: Установить Ansible
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ansible
+
+      - name: Настроить SSH и создать inventory.ini
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.VDS_SSH_KEY }}
+          SERVER_IP: ${{ secrets.VDS_IP }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          
+          if ssh -o StrictHostKeyChecking=no -o ConnectTimeout=5 -i ~/.ssh/id_ed25519 opsadmin@$SERVER_IP "echo ok" 2>/dev/null; then
+            USER="opsadmin"
+          else
+            USER="root"
+          fi
+          
+          echo "Будем подключаться под пользователем: $USER"
+          cat <<EOF > ansible/inventory.ini
+          [vds]
+          $SERVER_IP ansible_user=$USER ansible_ssh_private_key_file=~/.ssh/id_ed25519
+          EOF
+
+      - name: Запустить Ansible Playbook
+        env:
+          VDS_PUB_KEY: ${{ secrets.VDS_PUB_KEY }}
+        run: |
+          ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i ansible/inventory.ini ansible/playbook.yml
