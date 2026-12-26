@@ -1,1 +1,98 @@
 # Main Ansible playbook
+---
+- name: Initial Server Hardening & Docker Setup
+  hosts: vds
+  become: true
+
+  tasks:
+    - name: 1. Обновление списка пакетов и системы
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+        cache_valid_time: 3600
+
+    - name: Установка базовых утилит (ufw, fail2ban, curl)
+      ansible.builtin.apt:
+        name:
+          - ufw
+          - fail2ban
+          - curl
+          - ca-certificates
+        state: present
+
+    - name: 2. Создание пользователя opsadmin с правами sudo без пароля
+      ansible.builtin.user:
+        name: opsadmin
+        groups: sudo
+        append: true
+        shell: /bin/bash
+        create_home: true
+
+    - name: Разрешить sudo без пароля для opsadmin
+      ansible.builtin.copy:
+        content: "opsadmin ALL=(ALL) NOPASSWD:ALL\n"
+        dest: /etc/sudoers.d/opsadmin
+        mode: '0440'
+
+    - name: Добавление SSH-ключа для opsadmin
+      ansible.posix.authorized_key:
+        user: opsadmin
+        state: present
+        key: "{{ lookup('env', 'VDS_PUB_KEY') }}"
+
+    - name: 3. Запрет входа под root и по паролю в SSH
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: "{{ item.regexp }}"
+        line: "{{ item.line }}"
+      loop:
+        - { regexp: '^#?PermitRootLogin', line: 'PermitRootLogin no' }
+        - { regexp: '^#?PasswordAuthentication', line: 'PasswordAuthentication no' }
+      notify: Restart SSH
+
+    - name: 4. Настройка фаервола UFW (открываем нужные порты)
+      community.general.ufw:
+        rule: allow
+        port: "{{ item.port }}"
+        proto: "{{ item.proto }}"
+      loop:
+        - { port: '22', proto: 'tcp' }     # SSH
+        - { port: '80', proto: 'tcp' }     # HTTP
+        - { port: '443', proto: 'tcp' }    # HTTPS
+        - { port: '51820', proto: 'udp' }  # WireGuard
+        - { port: '30100', proto: 'tcp' }  # Minecraft
+        - { port: '30100', proto: 'udp' }  # Minecraft
+        - { port: '9987', proto: 'udp' }   # TeamSpeak Voice
+        - { port: '30033', proto: 'tcp' }  # TeamSpeak File Transfer
+        - { port: '10011', proto: 'tcp' }  # TeamSpeak ServerQuery
+        - { port: '10080', proto: 'tcp' }  # TeamSpeak WebQuery
+
+
+    - name: Включение UFW с запретом всего остального входящего трафика
+      community.general.ufw:
+        state: enabled
+        policy: deny
+        direction: incoming
+
+    - name: 5. Включение и запуск Fail2ban
+      ansible.builtin.service:
+        name: fail2ban
+        state: started
+        enabled: true
+
+    - name: 6. Установка Docker и Docker Compose (официальный скрипт)
+      ansible.builtin.shell: curl -fsSL https://docker.com | sh
+      args:
+        creates: /usr/bin/docker
+
+    - name: Добавление opsadmin в группу docker
+      ansible.builtin.user:
+        name: opsadmin
+        groups: docker
+        append: true
+
+  handlers:
+    - name: Restart SSH
+      ansible.builtin.service:
+        name: ssh
+        state: restarted
