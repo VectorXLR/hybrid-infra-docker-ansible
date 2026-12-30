@@ -147,8 +147,79 @@
 
         - name: Запуск контейнера WireGuard
           ansible.builtin.command:
-            cmd: docker compose up -d --force-recreate
+            cmd: docker compose up -d
             chdir: /opt/wireguard
+- name: 8. Создание общей Docker-сети proxy_net
+      community.docker.docker_network:
+        name: proxy_net
+        state: present
+
+    - name: 9. Развертывание Reverse Proxy (Traefik)
+      block:
+        - name: Создание папки для Traefik
+          ansible.builtin.file:
+            path: /opt/traefik
+            state: directory
+            owner: opsadmin
+            group: opsadmin
+            mode: '0755'
+
+        - name: Копирование docker-compose.yml для Traefik
+          ansible.builtin.copy:
+            src: ../docker/traefik/docker-compose.yml
+            dest: /opt/traefik/docker-compose.yml
+            owner: opsadmin
+            group: opsadmin
+            mode: '0644'
+
+        - name: Создание .env для Traefik
+          ansible.builtin.copy:
+            dest: /opt/traefik/.env
+            content: |
+              ACME_EMAIL={{ lookup('env', 'ACME_EMAIL') }}
+            owner: opsadmin
+            group: opsadmin
+            mode: '0600'
+
+        - name: Запуск контейнера Traefik
+          ansible.builtin.command:
+            cmd: docker compose up -d
+            chdir: /opt/traefik
+
+    - name: 10. Развертывание BookStack и MariaDB
+      block:
+        - name: Создание папки для BookStack
+          ansible.builtin.file:
+            path: /opt/bookstack
+            state: directory
+            owner: opsadmin
+            group: opsadmin
+            mode: '0755'
+
+        - name: Копирование docker-compose.yml для BookStack
+          ansible.builtin.copy:
+            src: ../docker/bookstack/docker-compose.yml
+            dest: /opt/bookstack/docker-compose.yml
+            owner: opsadmin
+            group: opsadmin
+            mode: '0644'
+
+        - name: Создание .env для BookStack
+          ansible.builtin.copy:
+            dest: /opt/bookstack/.env
+            content: |
+              BOOKSTACK_DOMAIN=wiki-{{ lookup('env', 'VDS_IP') | replace('.', '-') }}.traefik.me
+              BOOKSTACK_APP_KEY={{ lookup('env', 'BOOKSTACK_APP_KEY') }}
+              DB_ROOT_PASSWORD={{ lookup('env', 'DB_ROOT_PASSWORD') }}
+              DB_PASSWORD={{ lookup('env', 'DB_PASSWORD') }}
+            owner: opsadmin
+            group: opsadmin
+            mode: '0600'
+
+        - name: Запуск контейнеров BookStack
+          ansible.builtin.command:
+            cmd: docker compose up -d
+            chdir: /opt/bookstack            
             
   handlers:
     - name: Restart SSH
