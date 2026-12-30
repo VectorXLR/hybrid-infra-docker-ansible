@@ -41,5 +41,7 @@ jobs:
       - name: Запустить Ansible Playbook
         env:
           VDS_PUB_KEY: ${{ secrets.VDS_PUB_KEY }}
+          PASSWORD_HASH: ${{ secrets.PASSWORD_HASH }}
+          VDS_IP: ${{ secrets.VDS_IP }}
         run: |
           ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i ansible/inventory.ini ansible/playbook.yml
