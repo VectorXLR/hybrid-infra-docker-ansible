@@ -116,7 +116,40 @@
         name: opsadmin
         groups: docker
         append: true
+    
+    - name: 7. Развертывание и запуск WireGuard
+      block:
+        - name: Создание папки для WireGuard
+          ansible.builtin.file:
+            path: /opt/wireguard
+            state: directory
+            owner: opsadmin
+            group: opsadmin
+            mode: '0755'
 
+        - name: Копирование docker-compose.yml на сервер
+          ansible.builtin.copy:
+            src: ../docker/wireguard/docker-compose.yml
+            dest: /opt/wireguard/docker-compose.yml
+            owner: opsadmin
+            group: opsadmin
+            mode: '0644'
+
+        - name: Создание .env файла с секретами
+          ansible.builtin.copy:
+            dest: /opt/wireguard/.env
+            content: |
+              WG_HOST={{ lookup('env', 'VDS_IP') }}
+              PASSWORD_HASH={{ lookup('env', 'PASSWORD_HASH') }}
+            owner: opsadmin
+            group: opsadmin
+            mode: '0600'
+
+        - name: Запуск контейнера WireGuard
+          ansible.builtin.command:
+            cmd: docker compose up -d
+            chdir: /opt/wireguard
+            
   handlers:
     - name: Restart SSH
       ansible.builtin.service:
