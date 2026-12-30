@@ -43,5 +43,9 @@ jobs:
           VDS_PUB_KEY: ${{ secrets.VDS_PUB_KEY }}
           PASSWORD_HASH: ${{ secrets.PASSWORD_HASH }}
           VDS_IP: ${{ secrets.VDS_IP }}
+          ACME_EMAIL: ${{ secrets.ACME_EMAIL }}
+          DB_ROOT_PASSWORD: ${{ secrets.DB_ROOT_PASSWORD }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          BOOKSTACK_APP_KEY: ${{ secrets.BOOKSTACK_APP_KEY }}
         run: |
           ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i ansible/inventory.ini ansible/playbook.yml
