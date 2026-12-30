@@ -146,9 +146,9 @@
             mode: '0600'
 
         - name: Запуск контейнера WireGuard
-       ansible.builtin.command:
-         cmd: docker compose up -d --force-recreate
-         chdir: /opt/wireguard
+          ansible.builtin.command:
+            cmd: docker compose up -d --force-recreate
+            chdir: /opt/wireguard
             
   handlers:
     - name: Restart SSH
