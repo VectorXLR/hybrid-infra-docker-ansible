@@ -149,7 +149,8 @@
           ansible.builtin.command:
             cmd: docker compose up -d
             chdir: /opt/wireguard
-- name: 8. Создание общей Docker-сети proxy_net
+    
+    - name: 8. Создание общей Docker-сети proxy_net
       community.docker.docker_network:
         name: proxy_net
         state: present
