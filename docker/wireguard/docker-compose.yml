@@ -3,7 +3,7 @@ services:
     image: ghcr.io/wg-easy/wg-easy:latest
     container_name: wg-easy
     environment:
-      - WG_HOST=${VDS_IP}
+      - WG_HOST=${WG_HOST}
       - PASSWORD_HASH=${PASSWORD_HASH}
       - WG_DEFAULT_ADDRESS=10.8.0.x
       - WG_ALLOWED_IPS=10.8.0.0/24, 172.18.0.0/16
