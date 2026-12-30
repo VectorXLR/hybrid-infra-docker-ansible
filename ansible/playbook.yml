@@ -209,7 +209,7 @@
           ansible.builtin.copy:
             dest: /opt/bookstack/.env
             content: |
-              BOOKSTACK_DOMAIN=wiki-{{ lookup('env', 'VDS_IP') | replace('.', '-') }}.traefik.me
+              BOOKSTACK_DOMAIN=wiki-{{ lookup('env', 'VDS_IP') | replace('.', '-') }}.sslip.io
               BOOKSTACK_APP_KEY={{ lookup('env', 'BOOKSTACK_APP_KEY') }}
               DB_ROOT_PASSWORD={{ lookup('env', 'DB_ROOT_PASSWORD') }}
               DB_PASSWORD={{ lookup('env', 'DB_PASSWORD') }}
